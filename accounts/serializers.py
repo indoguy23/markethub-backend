@@ -42,3 +42,84 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         )
 
         return user
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    first_name = serializers.CharField(
+        source="user.first_name",
+        required=False,
+        allow_blank=True
+    )
+
+    last_name = serializers.CharField(
+        source="user.last_name",
+        required=False,
+        allow_blank=True
+    )
+
+    email = serializers.EmailField(
+        source="user.email",
+        required=False
+    )
+
+    username = serializers.CharField(
+        source="user.username",
+        read_only=True
+    )
+
+    role = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = UserProfile
+        fields = [
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "phone_number",
+            "role",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "role", "created_at", "updated_at"]
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop("user", {})
+
+        for attr, value in user_data.items():
+            setattr(instance.user, attr, value)
+
+        if user_data:
+            instance.user.save()
+
+        return super().update(instance, validated_data)
+
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only = True)
+    new_password = serializers.CharField(write_only = True, min_length = 8)
+    confirm_password = serializers.CharField(write_only = True)
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({
+                "confirm_password": "New password and confirm password do not match."
+            })
+
+        user = self.context["request"].user
+
+        if not user.check_password(attrs["current_password"]):
+            raise serializers.ValidationError({
+                "current_password": "Current password is incorrect."
+            })
+        
+        if attrs["current_password"] == attrs["new_password"]:
+            raise serializers.ValidationError({
+                "new_password": "New password must be different from the current password."
+            })
+        
+
+        return attrs

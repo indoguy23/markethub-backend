@@ -209,3 +209,159 @@ class AuthenticationAPITests(APITestCase):
         self.assertTrue(
             permission.has_permission(request, None)
         )
+
+class UserProfileAPITests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="profileuser",
+            email="profile@example.com",
+            password="TestPassword@123"
+        )
+
+        self.profile = UserProfile.objects.create(
+            user=self.user,
+            role=UserProfile.Role.CUSTOMER,
+            phone_number="9876543210"
+        )
+
+        self.client.force_authenticate(user = self.user)
+
+        self.profile_url = "/api/accounts/profile/"
+        self.change_password_url = "/api/accounts/change-password/"
+
+        # Profile retrieval
+
+    def test_get_user_profile(self):
+        response = self.client.get(self.profile_url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["username"], "profileuser")
+        self.assertEqual(response.data["email"], "profile@example.com")
+        self.assertEqual(response.data["phone_number"], "9876543210")
+
+    # Profile update
+
+    def test_update_profile_using_patch(self):
+        data = {
+            "first_name": "Aryan",
+            "phone_number": "9999999999"
+        }
+
+        response = self.client.patch(self.profile_url, data)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.user.refresh_from_db()
+        self.profile.refresh_from_db()
+
+        self.assertEqual(self.user.first_name, "Aryan")
+        self.assertEqual(self.profile.phone_number, "9999999999")
+
+    def test_update_profile_using_put(self):
+        data = {
+            "first_name": "Aryan",
+            "last_name": "Dewangan",
+            "email": "aryan@example.com",
+            "phone_number": "9999999999"
+        }
+
+        response = self.client.put(self.profile_url, data)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.user.refresh_from_db()
+        self.profile.refresh_from_db()
+
+        self.assertEqual(self.user.first_name, "Aryan")
+        self.assertEqual(self.user.last_name, "Dewangan")
+        self.assertEqual(self.user.email, "aryan@example.com")
+        self.assertEqual(self.profile.phone_number, "9999999999")
+
+    def test_user_cannot_change_own_role(self):
+        response = self.client.patch(
+            self.profile_url,
+            {"role": "seller"}
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.profile.refresh_from_db()
+
+        self.assertEqual(
+            self.profile.role,
+            UserProfile.Role.CUSTOMER
+        )
+
+    def test_profile_requires_authentication(self):
+        self.client.force_authenticate(user=None)
+
+        response = self.client.get(self.profile_url)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_401_UNAUTHORIZED
+        )
+
+    # Password change
+
+    def test_change_password_successfully(self):
+        data = {
+            "current_password": "TestPassword@123",
+            "new_password": "NewSecurePassword@456",
+            "confirm_password": "NewSecurePassword@456"
+        }
+
+        response = self.client.post(
+            self.change_password_url,
+            data
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.user.refresh_from_db()
+
+        self.assertTrue(
+            self.user.check_password("NewSecurePassword@456")
+        )
+
+    def test_change_password_with_incorrect_current_password(self):
+        data = {
+            "current_password": "WrongPassword@123",
+            "new_password": "NewSecurePassword@456",
+            "confirm_password": "NewSecurePassword@456"
+        }
+
+        response = self.client.post(self.change_password_url, data)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+
+    def test_change_password_with_mismatched_passwords(self):
+        data = {
+            "current_password": "TestPassword@123",
+            "new_password": "NewSecurePassword@456",
+            "confirm_password": "DifferentPassword@456"
+        }
+
+        response = self.client.post(self.change_password_url, data)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+
+    def test_old_password_does_not_work_after_change(self):
+        self.user.set_password("NewSecurePassword@456")
+        self.user.save()
+
+        self.user.refresh_from_db()
+
+        self.assertFalse(
+            self.user.check_password("TestPassword@123")
+        )
+
+        self.assertTrue(
+            self.user.check_password("NewSecurePassword@456")
+        )
