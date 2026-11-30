@@ -4,6 +4,15 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 
+from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
+
+from .serializers import (
+    UserRegistrationSerializer,
+    UserProfileSerializer,
+    ChangePasswordSerializer,
+)
+
 
 from .serializers import UserRegistrationSerializer
 
@@ -60,4 +69,79 @@ class CurrentUserView(APIView):
                 "phone_number": phone_number,
                 "role": role,
             }
+        )
+
+class UserProfileView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        try:
+            profile = request.user.profile
+        except UserProfile.DoesNotExist:
+            return Response(
+                {"message": "User profile not found."},
+                status = status.HTTP_404_NOT_FOUND
+            )
+
+        serializer = UserProfileSerializer(profile)
+
+        return Response(serializer.data, status = status.HTTP_200_OK)
+    
+
+    @transaction.atomic
+    def put(self, request):
+        return self.update_profile(request, partial=False)
+
+    @transaction.atomic
+    def patch(self, request):
+        return self.update_profile(request, partial=True)
+    
+    def update_profile(self, request, partial):
+        try:
+            profile = request.user.profile
+        except UserProfile.DoesNotExist:
+            return Response(
+                {"message": "User profile not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        serializer = UserProfileSerializer(
+            profile,
+            data=request.data,
+            partial=partial
+        )
+
+        serializer.is_valid(raise_exception = True)
+        serializer.save()
+
+        return Response(
+            {
+                "message": "Profile updated successfully.",
+                "profile": serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        serializer.is_valid(raise_exception=True)
+
+        new_password = serializer.validated_data["new_password"]
+
+        validate_password(new_password, user=request.user)
+
+        request.user.set_password(new_password)
+        request.user.save(update_fields=["password"])
+
+        return Response(
+            {"message": "Password changed successfully."},
+            status=status.HTTP_200_OK
         )
