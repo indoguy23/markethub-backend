@@ -9,4 +9,5 @@ urlpatterns = [
     path('api/carts/', include('carts.urls')),
     path('api/orders/', include('orders.urls')),
     path("api/payments/", include("payments.urls")),
+    path("api/admin/dashboard/", include("dashboard.urls")),
 ]
