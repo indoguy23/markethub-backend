@@ -41,9 +41,13 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
+    # Third-party apps
     "rest_framework",
     "corsheaders",
+    "drf_spectacular",
 
+    # Local apps
     "products",
     "categories",
     "accounts",
@@ -51,6 +55,7 @@ INSTALLED_APPS = [
     "orders",
     'payments',
     "dashboard",
+
 ]
 
 MIDDLEWARE = [
@@ -72,6 +77,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
 SIMPLE_JWT = {
@@ -159,4 +165,26 @@ MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
+}
+
+SPECTACULAR_SETTINGS = {
+    'Title': 'MarketHub API',
+    'Description': 'API documentation for MarketHub e-commerce platform',
+    'version': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'REDOC_DIST': 'https://cdn.jsdelivr.net/npm/redoc@2.5.1',
+
+    # Swagger authentication configuration
+    'COMPONENTS': {
+        'securitySchemes': {
+            'BearerAuth': {
+                'type': 'http',
+                'scheme': 'bearer',
+                'bearerFormat': 'JWT',
+            },
+        },
+    },
+    'SECURITY': [
+        {'BearerAuth': []},
+    ],
 }

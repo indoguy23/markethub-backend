@@ -49,3 +49,25 @@ class OrderSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+# Swagger Documentation Serializers
+
+class OrderCreateResponseSerializer(serializers.Serializer):
+    message = serializers.CharField()
+    order = OrderSerializer()
+
+
+class OrderCancelResponseSerializer(serializers.Serializer):
+    message = serializers.CharField()
+    order_id = serializers.IntegerField()
+    status = serializers.CharField()
+
+
+class OrderErrorResponseSerializer(serializers.Serializer):
+    error = serializers.CharField()
+    available_stock = serializers.IntegerField(required=False)
+
+
+class OrderCancelErrorResponseSerializer(serializers.Serializer):
+    message = serializers.CharField()

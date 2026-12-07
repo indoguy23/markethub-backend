@@ -11,11 +11,25 @@ from accounts.permissions import IsCustomer
 
 from products.models import Product
 from .models import Cart, CartItem
-from .serializers import CartSerializer
+from drf_spectacular.utils import extend_schema
+
+from .serializers import (
+    CartSerializer,
+    AddCartItemRequestSerializer,
+    UpdateCartItemRequestSerializer,
+    CartActionResponseSerializer,
+    CartDeleteResponseSerializer,
+    CartErrorResponseSerializer,
+)
 
 
 class CartView(APIView):
     permission_classes = [IsAuthenticated, IsCustomer]
+
+    @extend_schema(
+        summary="Get customer cart",
+        responses={200: CartSerializer},
+    )
 
     def get(self, request):
         cart, created = Cart.objects.get_or_create(
@@ -32,6 +46,15 @@ class CartView(APIView):
 
 class AddCartItemView(APIView):
     permission_classes = [IsAuthenticated, IsCustomer]
+
+    @extend_schema(
+        summary="Add product to cart",
+        request=AddCartItemRequestSerializer,
+        responses={
+            200: CartActionResponseSerializer,
+            400: CartErrorResponseSerializer,
+        },
+    )
 
     @transaction.atomic
     def post(self, request):
@@ -132,6 +155,15 @@ class CartItemDetailView(APIView):
             cart__user=request.user
         )
 
+    @extend_schema(
+        summary="Update cart item quantity",
+        request=UpdateCartItemRequestSerializer,
+        responses={
+            200: CartActionResponseSerializer,
+            400: CartErrorResponseSerializer,
+        },
+    )
+
     @transaction.atomic
     def patch(self, request, pk):
         cart_item = self.get_cart_item(request, pk)
@@ -179,6 +211,11 @@ class CartItemDetailView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+    @extend_schema(
+        summary="Remove product from cart",
+        responses={200: CartDeleteResponseSerializer},
+    )
 
     def delete(self, request, pk):
         cart_item = self.get_cart_item(request, pk)

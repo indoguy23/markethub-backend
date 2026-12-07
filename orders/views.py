@@ -14,7 +14,15 @@ from carts.models import Cart, CartItem
 from products.models import Product
 
 from .models import Order, OrderItem
-from .serializers import OrderSerializer
+from drf_spectacular.utils import extend_schema, OpenApiTypes
+
+from .serializers import (
+    OrderSerializer,
+    OrderCreateResponseSerializer,
+    OrderCancelResponseSerializer,
+    OrderErrorResponseSerializer,
+    OrderCancelErrorResponseSerializer,
+)
 
 from payments.models import Payment
 
@@ -22,6 +30,11 @@ from payments.models import Payment
 class OrderListCreateView(APIView):
 
     permission_classes = [IsAuthenticated, IsCustomer]
+
+    @extend_schema(
+        summary="Get customer orders",
+        responses={200: OrderSerializer(many=True)},
+    )
 
     def get(self, request):
         orders = Order.objects.filter(
@@ -35,6 +48,15 @@ class OrderListCreateView(APIView):
             status=status.HTTP_200_OK
         )
 
+    @extend_schema(
+        summary="Create a new order",
+        description="Creates an order using the customer's cart and shipping details.",
+        request=OrderSerializer,
+        responses={
+            201: OrderCreateResponseSerializer,
+            400: OpenApiTypes.OBJECT,
+        },
+    )
     @transaction.atomic
     def post(self, request):
 
@@ -145,6 +167,11 @@ class OrderDetailView(APIView):
 
     permission_classes = [IsAuthenticated, IsCustomer]
 
+    @extend_schema(
+        summary="Get order details",
+        responses={200: OrderSerializer},
+    )
+
     def get(self, request, pk):
 
         order = get_object_or_404(
@@ -162,6 +189,16 @@ class OrderDetailView(APIView):
 
 class OrderCancelView(APIView):
     permission_classes = [IsAuthenticated, IsCustomer]
+
+    @extend_schema(
+        summary="Cancel customer order",
+        description="Cancels a pending order and restores the ordered products' stock.",
+        request=None,
+        responses={
+            200: OrderCancelResponseSerializer,
+            400: OrderCancelErrorResponseSerializer,
+        },
+    )
 
     def post(self, request, pk):
 
