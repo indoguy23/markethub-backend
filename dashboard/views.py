@@ -15,6 +15,19 @@ from payments.models import Payment
 
 from orders.serializers import OrderSerializer
 
+from drf_spectacular.utils import extend_schema
+
+from .serializers import (
+    AdminDashboardOverviewSerializer,
+    RecentOrdersResponseSerializer,
+    UserAnalyticsResponseSerializer,
+    ProductAnalyticsResponseSerializer,
+    OrderAnalyticsResponseSerializer,
+    RevenueAnalyticsResponseSerializer,
+    SalesAnalyticsResponseSerializer,
+    DashboardErrorSerializer,
+)
+
 from django.utils import timezone
 from datetime import timedelta
 
@@ -27,6 +40,12 @@ from django.utils.dateparse import parse_date
 
 class AdminDashboardOverviewView(APIView):
     permission_classes = [IsAuthenticated, IsAdmin]
+
+    @extend_schema(
+        tags=["Dashboard"],
+        summary="Get admin dashboard overview",
+        responses={200: AdminDashboardOverviewSerializer}
+    )
 
     def get(self, request):
         # User statistics
@@ -111,6 +130,8 @@ class AdminDashboardOverviewView(APIView):
 class RecentOrdersView(APIView):
     permission_classes = [IsAuthenticated, IsAdmin]
 
+    @extend_schema(summary="Get recent orders", responses={200: RecentOrdersResponseSerializer})
+
     def get(self, request):
         recent_orders = (
             Order.objects
@@ -135,6 +156,8 @@ class RecentOrdersView(APIView):
 
 class UserAnalyticsView(APIView):
     permission_classes = [IsAuthenticated, IsAdmin]
+
+    @extend_schema(summary="Get user analytics", responses={200: UserAnalyticsResponseSerializer})
 
     def get(self, request):
         today = timezone.localdate()
@@ -198,6 +221,8 @@ class UserAnalyticsView(APIView):
 class ProductAnalyticsView(APIView):
     permission_classes = [IsAuthenticated, IsAdmin]
 
+    @extend_schema(summary="Get product analytics", responses={200: ProductAnalyticsResponseSerializer})
+
     def get(self, request):
         # Product statistics
         total_products = Product.objects.count()
@@ -253,6 +278,8 @@ class ProductAnalyticsView(APIView):
 
 class OrderAnalyticsView(APIView):
     permission_classes = [IsAuthenticated, IsAdmin]
+
+    @extend_schema(summary="Get order analytics", responses={200: OrderAnalyticsResponseSerializer})
 
     def get(self, request):
         # Total orders
@@ -314,6 +341,8 @@ class OrderAnalyticsView(APIView):
 
 class RevenueAnalyticsView(APIView):
     permission_classes = [IsAuthenticated, IsAdmin]
+
+    @extend_schema(summary="Get revenue analytics", responses={200: RevenueAnalyticsResponseSerializer})
 
     def get(self, request):
         today = timezone.localdate()
@@ -389,6 +418,8 @@ class RevenueAnalyticsView(APIView):
 
 class SalesAnalyticsView(APIView):
     permission_classes = [IsAuthenticated, IsAdmin]
+
+    @extend_schema(summary="Get sales analytics", responses={200: SalesAnalyticsResponseSerializer, 400: DashboardErrorSerializer})
 
     def get(self, request):
         today = timezone.localdate()

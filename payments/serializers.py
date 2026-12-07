@@ -37,3 +37,22 @@ class PaymentSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+# Swagger Documentation Serializers
+
+class PaymentProcessRequestSerializer(serializers.Serializer):
+    outcome = serializers.ChoiceField(
+        choices=["success", "failure"],
+        default="success",
+        required=False
+    )
+
+
+class PaymentActionResponseSerializer(serializers.Serializer):
+    message = serializers.CharField()
+    payment = PaymentSerializer()
+
+
+class PaymentErrorResponseSerializer(serializers.Serializer):
+    message = serializers.CharField()

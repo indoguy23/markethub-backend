@@ -12,7 +12,14 @@ from accounts.permissions import IsCustomer
 from orders.models import Order
 
 from .models import Payment
-from .serializers import PaymentSerializer
+from drf_spectacular.utils import extend_schema
+
+from .serializers import (
+    PaymentSerializer,
+    PaymentProcessRequestSerializer,
+    PaymentActionResponseSerializer,
+    PaymentErrorResponseSerializer,
+)
 from .services.mock_gateway import MockPaymentGateway
 
 from orders.models import Order, OrderItem
@@ -22,6 +29,16 @@ from products.models import Product
 class PaymentCreateView(APIView):
 
     permission_classes = [IsAuthenticated, IsCustomer]
+
+    @extend_schema(
+        summary="Initiate a mock payment",
+        description="Creates a pending payment for an existing customer order. Only mock payments are currently supported.",
+        request=PaymentSerializer,
+        responses={
+            201: PaymentActionResponseSerializer,
+            400: PaymentErrorResponseSerializer,
+        },
+    )
 
     def post(self, request):
 
@@ -76,6 +93,17 @@ class PaymentCreateView(APIView):
 class PaymentProcessView(APIView):
 
     permission_classes = [IsAuthenticated, IsCustomer]
+
+    @extend_schema(
+        summary="Process mock payment",
+        description="Simulates payment success or failure. Available only when mock payment processing is enabled in development.",
+        request=PaymentProcessRequestSerializer,
+        responses={
+            200: PaymentActionResponseSerializer,
+            400: PaymentErrorResponseSerializer,
+            403: PaymentErrorResponseSerializer,
+        },
+    )
 
     def post(self, request, pk):
 

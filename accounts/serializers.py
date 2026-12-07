@@ -123,3 +123,19 @@ class ChangePasswordSerializer(serializers.Serializer):
         
 
         return attrs
+
+class CurrentUserResponseSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    username = serializers.CharField()
+    email = serializers.EmailField(allow_blank=True)
+    phone_number = serializers.CharField(allow_blank=True)
+    role = serializers.CharField()
+
+
+class UserProfileResponseSerializer(serializers.Serializer):
+    message = serializers.CharField()
+    profile = UserProfileSerializer()
+
+
+class MessageResponseSerializer(serializers.Serializer):
+    message = serializers.CharField()
