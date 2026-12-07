@@ -11,12 +11,13 @@ from .serializers import (
     UserRegistrationSerializer,
     UserProfileSerializer,
     ChangePasswordSerializer,
+    CurrentUserResponseSerializer,
+    UserProfileResponseSerializer,
+    MessageResponseSerializer,
 )
 
-
-from .serializers import UserRegistrationSerializer
-
 from .models import UserProfile
+from drf_spectacular.utils import extend_schema
 
 
 class UserRegistrationView(generics.CreateAPIView):
@@ -46,9 +47,15 @@ class UserRegistrationView(generics.CreateAPIView):
 class CurrentUserView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Get current authenticated user",
+        description="Returns the details of the currently authenticated user.",
+        responses={200: CurrentUserResponseSerializer},
+    )
+
     def get(self, request):
         user = request.user
-        
+
         if user.is_superuser or user.is_staff:
             role = "admin"
             phone_number = ""
@@ -60,7 +67,7 @@ class CurrentUserView(APIView):
             except UserProfile.DoesNotExist:
                 role = "customer"
                 phone_number = ""
-        
+
         return Response(
             {
                 "id": user.id,
@@ -74,6 +81,14 @@ class CurrentUserView(APIView):
 class UserProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Get user profile",
+        responses={
+            200: UserProfileSerializer,
+            404: MessageResponseSerializer,
+        },
+    )
+
     def get(self, request):
         try:
             profile = request.user.profile
@@ -86,16 +101,32 @@ class UserProfileView(APIView):
         serializer = UserProfileSerializer(profile)
 
         return Response(serializer.data, status = status.HTTP_200_OK)
-    
 
+
+    @extend_schema(
+        summary="Update user profile",
+        request=UserProfileSerializer,
+        responses={
+            200: UserProfileResponseSerializer,
+            404: MessageResponseSerializer,
+        },
+    )
     @transaction.atomic
     def put(self, request):
         return self.update_profile(request, partial=False)
 
+    @extend_schema(
+        summary="Partially update user profile",
+        request=UserProfileSerializer,
+        responses={
+            200: UserProfileResponseSerializer,
+            404: MessageResponseSerializer,
+        },
+    )
     @transaction.atomic
     def patch(self, request):
         return self.update_profile(request, partial=True)
-    
+
     def update_profile(self, request, partial):
         try:
             profile = request.user.profile
@@ -104,7 +135,7 @@ class UserProfileView(APIView):
                 {"message": "User profile not found."},
                 status=status.HTTP_404_NOT_FOUND
             )
-        
+
         serializer = UserProfileSerializer(
             profile,
             data=request.data,
@@ -126,6 +157,14 @@ class UserProfileView(APIView):
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Change password",
+        description="Changes the authenticated user's password after validating the current password.",
+        request=ChangePasswordSerializer,
+        responses={
+            200: MessageResponseSerializer,
+        },
+    )
     def post(self, request):
         serializer = ChangePasswordSerializer(
             data=request.data,
